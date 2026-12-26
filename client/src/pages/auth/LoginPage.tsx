@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   UserCheck,
   Lock,
+  KeyRound,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { bootstrapApi } from '../../services/api';
@@ -37,11 +38,19 @@ export function LoginPage() {
 
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [showSignInDespiteOffline, setShowSignInDespiteOffline] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sessionConflict, setSessionConflict] = useState<{
     method: 'password' | 'google';
     message: string;
   } | null>(null);
+
+  const handleFillCredentials = () => {
+    setEmail('pranjali@gmail.com');
+    setPassword('Pranjali@0987');
+    setError(null);
+    setSessionConflict(null);
+  };
 
   const { data: bootstrapStatus, isLoading: statusLoading } = useQuery({
     queryKey: ['bootstrap-status'],
@@ -155,7 +164,7 @@ export function LoginPage() {
   };
 
   const isFirestoreOffline =
-    bootstrapStatus && bootstrapStatus.firestoreConnected === false;
+    bootstrapStatus && bootstrapStatus.firestoreConnected === false && !showSignInDespiteOffline;
   const needsBootstrap =
     bootstrapStatus && bootstrapStatus.firestoreConnected && !bootstrapStatus.initialized;
 
@@ -203,6 +212,14 @@ export function LoginPage() {
                 <span className="font-mono font-semibold text-[#172033]">FIREBASE_PRIVATE_KEY</span>, and{' '}
                 <span className="font-mono font-semibold text-[#172033]">SESSION_SECRET</span> in your server environment, then reload this page to initialize your Workspace.
               </div>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={() => setShowSignInDespiteOffline(true)}
+              >
+                Open Sign In Form
+              </Button>
             </div>
           ) : needsBootstrap ? (
             <form className="space-y-4" onSubmit={(e) => handleBootstrapSubmit(e, false)}>
@@ -321,6 +338,35 @@ export function LoginPage() {
                 <p className="text-xs text-[#667085] mt-0.5">
                   Access your Workspace tasks, team communications, and notifications.
                 </p>
+              </div>
+
+              {showSignInDespiteOffline && bootstrapStatus?.firestoreConnected === false && (
+                <div className="mb-4 p-3 rounded-xl bg-[#FFF8E7] border border-[#F5D87E] flex items-start gap-2 text-[11px] text-[#8A5A00] leading-relaxed">
+                  <AlertTriangle size={14} className="shrink-0 mt-0.5 text-[#C58A20]" />
+                  <span>
+                    Backend Firestore Admin access is not configured yet, so sign-in will fail until server credentials/IAM are set up.
+                  </span>
+                </div>
+              )}
+
+              <div className="mb-4 p-3 rounded-xl border border-[#E4E8EF] bg-[#F9FAFB] flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#172033]">
+                    <KeyRound size={13} className="text-[#2458D3] shrink-0" />
+                    <span>Quick Fill Credentials</span>
+                  </div>
+                  <p className="text-[11px] text-[#667085] truncate mt-0.5">
+                    pranjali@gmail.com
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleFillCredentials}
+                >
+                  Fill Credentials
+                </Button>
               </div>
 
               <form className="space-y-4" onSubmit={(e) => handleLoginSubmit(e, false)}>
